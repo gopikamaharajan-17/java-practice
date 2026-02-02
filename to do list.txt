@@ -1,76 +1,147 @@
-import java.util.ArrayList;
-import java.util.Scanner;
+import java.io.*;
+import java.time.LocalDate;
+import java.util.*;
 
-public class ToDoListApp {
+enum Priority {
+    LOW, MEDIUM, HIGH
+}
 
-    static ArrayList<String> tasks = new ArrayList<>();
-    static Scanner sc = new Scanner(System.in);
+enum Status {
+    PENDING, COMPLETED
+}
+
+class Task implements Serializable {
+    private String title;
+    private Priority priority;
+    private LocalDate dueDate;
+    private Status status;
+
+    public Task(String title, Priority priority, LocalDate dueDate) {
+        this.title = title;
+        this.priority = priority;
+        this.dueDate = dueDate;
+        this.status = Status.PENDING;
+    }
+
+    public void markCompleted() {
+        this.status = Status.COMPLETED;
+    }
+
+    @Override
+    public String toString() {
+        return title + " | " + priority + " | Due: " + dueDate + " | " + status;
+    }
+}
+
+public class AdvancedToDoApp {
+
+    private static final String FILE_NAME = "tasks.dat";
+    private static List<Task> tasks = new ArrayList<>();
+    private static Scanner sc = new Scanner(System.in);
 
     public static void main(String[] args) {
+        loadTasks();
 
         while (true) {
-            System.out.println("\n--- TO-DO LIST APPLICATION ---");
-            System.out.println("1. Add Task");
-            System.out.println("2. View Tasks");
-            System.out.println("3. Delete Task");
-            System.out.println("4. Exit");
-            System.out.print("Enter your choice: ");
-
-            int choice = sc.nextInt();
-            sc.nextLine();
+            showMenu();
+            int choice = getIntInput();
 
             switch (choice) {
-                case 1:
-                    addTask();
-                    break;
-                case 2:
-                    viewTasks();
-                    break;
-                case 3:
-                    deleteTask();
-                    break;
-                case 4:
-                    System.out.println("Thank you!");
-                    System.exit(0);
-                default:
-                    System.out.println("Invalid choice!");
+                case 1 -> addTask();
+                case 2 -> viewTasks();
+                case 3 -> completeTask();
+                case 4 -> deleteTask();
+                case 5 -> exitApp();
+                default -> System.out.println("Invalid choice!");
             }
         }
     }
-
-    static void addTask() {
-        System.out.print("Enter task: ");
-        String task = sc.nextLine();
-        tasks.add(task);
-        System.out.println("Task added successfully!");
+    static void showMenu() {
+        System.out.println("\n==== ADVANCED TO-DO LIST ====");
+        System.out.println("1. Add Task");
+        System.out.println("2. View Tasks");
+        System.out.println("3. Mark Task Completed");
+        System.out.println("4. Delete Task");
+        System.out.println("5. Exit");
+        System.out.print("Choose option: ");
     }
 
+    static void addTask() {
+        System.out.print("Task Title: ");
+        String title = sc.nextLine();
+
+        System.out.print("Priority (LOW/MEDIUM/HIGH): ");
+        Priority priority = Priority.valueOf(sc.nextLine().toUpperCase());
+
+        System.out.print("Due Date (YYYY-MM-DD): ");
+        LocalDate date = LocalDate.parse(sc.nextLine());
+
+        tasks.add(new Task(title, priority, date));
+        System.out.println("Task added!");
+    }
     static void viewTasks() {
         if (tasks.isEmpty()) {
             System.out.println("No tasks available!");
             return;
         }
 
-        System.out.println("\nYour Tasks:");
-        for (int i = 0; i < tasks.size(); i++) {
-            System.out.println((i + 1) + ". " + tasks.get(i));
+        int i = 1;
+        for (Task t : tasks) {
+            System.out.println(i++ + ". " + t);
         }
     }
 
-    static void deleteTask() {
-        if (tasks.isEmpty()) {
-            System.out.println("No tasks to delete!");
-            return;
-        }
+    static void completeTask() {
+        viewTasks();
+        System.out.print("Task number to complete: ");
+        int index = getIntInput() - 1;
 
-        System.out.print("Enter task number to delete: ");
-        int index = sc.nextInt();
-
-        if (index > 0 && index <= tasks.size()) {
-            tasks.remove(index - 1);
-            System.out.println("Task deleted!");
+        if (index >= 0 && index < tasks.size()) {
+            tasks.get(index).markCompleted();
+            System.out.println("Task marked completed!");
         } else {
-            System.out.println("Invalid task number!");
+            System.out.println("Invalid number!");
         }
+    }
+    static void deleteTask() {
+        viewTasks();
+        System.out.print("Task number to delete: ");
+        int index = getIntInput() - 1;
+
+        if (index >= 0 && index < tasks.size()) {
+            tasks.remove(index);
+            System.out.println("🗑️ Task deleted!");
+        } else {
+            System.out.println("Invalid number!");
+        }
+    }
+    static void loadTasks() {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(FILE_NAME))) {
+            tasks = (List<Task>) ois.readObject();
+        } catch (Exception ignored) {}
+    }
+
+    static void saveTasks() {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(FILE_NAME))) {
+            oos.writeObject(tasks);
+        } catch (IOException e) {
+            System.out.println(" Error saving tasks!");
+        }
+    }
+
+    static void exitApp() {
+        saveTasks();
+        System.out.println("Tasks saved. Goodbye!");
+        System.exit(0);
+    }
+
+    static int getIntInput() {
+        while (!sc.hasNextInt()) {
+            sc.next();
+            System.out.print("Enter a number: ");
+        }
+        int num = sc.nextInt();
+        sc.nextLine();
+        return num;
     }
 }
